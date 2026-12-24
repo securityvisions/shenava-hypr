@@ -1,18 +1,52 @@
-# shenava-hypr
+<div align="center">
 
-**Ultra-fast, 100% offline Persian + English voice dictation for Hyprland / Wayland — zero Electron, zero Python, native Rust + 60fps OpenGL ES 3 waveform HUD.**
+<h1>shenava-hypr</h1>
 
-Press a hotkey anywhere on Hyprland, speak in Persian (or mixed Persian + English tech terms), release, and watch the polished text paste straight into your focused window — terminals, browsers, editors, Electron apps, everything.
+<p><strong>Ultra-fast, 100% offline Persian + English voice dictation for Hyprland &amp; Wayland.</strong></p>
+
+<p>
+  <code>Rust</code> &middot;
+  <code>Shenava Rizeh v1.6</code> &middot;
+  <code>KenLM 4-gram</code> &middot;
+  <code>OpenGL ES 3 GLSL</code> &middot;
+  <code>Wayland Layer-Shell</code> &middot;
+  <code>Zero Electron</code> &middot;
+  <code>MIT</code>
+</p>
+
+<br />
+
+<img src="docs/assets/hero.png" alt="shenava-hypr — Offline Persian + English Voice Dictation for Hyprland" width="100%" />
+
+</div>
+
+<br />
+
+Press a hotkey anywhere on Hyprland, speak in Persian (or mixed Persian + English tech terms), release, and watch polished text paste straight into your focused window — terminals, browsers, editors, Electron apps, everything.
 
 ---
 
-## Highlights
+## Live 60fps OpenGL ES 3 Waveform HUD
 
-- **Native Rust Warm ASR Daemon (`engine/`)** — Keeps **Shenava Rizeh v1.6** (Zipformer2 via `tinyasr`), **Silero VAD v5**, and **KenLM 4-gram** hot in RAM over a Unix socket (`$XDG_RUNTIME_DIR/shenava-dictate/engine.sock`) with pause-committed live streaming.
-- **60fps Animated Wayland Waveform Pill (`pill/`)** — Zero-focus, click-through `wlr-layer-shell` OpenGL ES 3 overlay (`wave.frag` GLSL shader) driven by **WebRTC VAD** (10 ms) + **256-point Hann FFT** (4 ms, `fftw3f`) + 4 natural cubic splines. Renders at native fractional scale, drops to 0 FPS on silence, and morphs into three dots → checkmark on paste.
-- **Works in Every App (`/dev/uinput` Paste)** — Uses clipboard + persistent `/dev/uinput` (`Ctrl+V` in GUI apps, `Ctrl+Shift+V` in terminals) so Chromium/Electron apps that ignore `wtype` still work reliably, then restores your previous clipboard.
-- **Persian Post-Processing** — Built-in half-space/punctuation polish, customizable `replacements.json`, `snippets.json`, and `hotwords.txt`.
-- **Hyprland Lua (`hyprland.lua`) Ready** — Ships ready-to-paste keybinds for **Hyprland 0.57+ Lua**, **Omarchy**, and classic `hyprland.conf`.
+<p align="center">
+  <img src="docs/assets/pill-demo.webp" alt="shenava-pill 60fps GLSL waveform animation" width="480" />
+</p>
+
+The floating pill (`pill/`) is a native C++20 `wlr-layer-shell` surface that accepts neither focus nor clicks, renders at native fractional scale, drops to **0 FPS** when silent, and drives four natural cubic splines from **WebRTC VAD (10 ms)** + **256-point Hann FFT (4 ms, `fftw3f`)**.
+
+| Listening (Idle) | Speaking (4-Band FFT Splines) | Transcribing (Warm Daemon) | Pasted (Done) |
+| :---: | :---: | :---: | :---: |
+| ![Idle](docs/assets/state-idle.webp) | ![Speaking](docs/assets/state-speaking.webp) | ![Processing](docs/assets/state-processing.webp) | ![Done](docs/assets/state-done.webp) |
+
+---
+
+## Why `shenava-hypr`
+
+- **Zero Electron, Zero Python Runtime** — Native Rust dictation client + native Rust warm ASR daemon + tiny C++20 OpenGL ES 3 HUD (`~79 KB`).
+- **Warm ASR Daemon (`engine/`)** — Keeps **Shenava Rizeh v1.6** (Zipformer2 via `tinyasr`), **Silero VAD v5**, and **KenLM 4-gram** hot in RAM over a Unix socket (`$XDG_RUNTIME_DIR/shenava-dictate/engine.sock`) with pause-committed live streaming.
+- **Works in Every App (`/dev/uinput` Paste)** — Copies transcript to clipboard and injects `Ctrl+V` (or `Ctrl+Shift+V` in terminals) via persistent `/dev/uinput` so Chromium/Electron apps that ignore `wtype` still work reliably, then restores your previous clipboard.
+- **Persian Post-Processing** — Built-in ZWNJ/half-space and punctuation polish, plus live-reloaded `replacements.json`, `snippets.json`, and `hotwords.txt`.
+- **Hyprland Lua Ready** — Ships ready-to-paste keybinds for **Hyprland 0.57+ (`hyprland.lua`)**, **Omarchy (`bindings.lua`)**, and classic `hyprland.conf`.
 
 ---
 
@@ -20,7 +54,7 @@ Press a hotkey anywhere on Hyprland, speak in Persian (or mixed Persian + Englis
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Super + Alt + D` | Toggle hands-free dictation (press to start, press again to transcribe & paste) |
+| `Super + Alt + D` | Toggle hands-free dictation (press to record, press again to transcribe & paste) |
 | `Super + Alt + Space` | Push-to-talk (hold to record, release to transcribe & paste) |
 | `Super + Alt + X` | Cancel active recording |
 | `Super + Alt + V` | Re-paste last transcript |
@@ -29,7 +63,7 @@ Press a hotkey anywhere on Hyprland, speak in Persian (or mixed Persian + Englis
 
 ## Quick Install (Arch / CachyOS / Hyprland)
 
-### 1. Install build & runtime dependencies
+### 1. Install dependencies
 
 ```bash
 sudo pacman -S --needed rust base-devel git curl pipewire wl-clipboard \
@@ -45,7 +79,7 @@ chmod +x install.sh engine/build-engine.sh
 ./install.sh
 ```
 
-> Use `./install.sh --lite` if you want the 66 MB 3-gram KenLM instead of the 989 MB 4-gram Wikipedia LM.
+> Pass `--lite` (`./install.sh --lite`) to download the 66 MB 3-gram KenLM instead of the 989 MB 4-gram Wikipedia LM.
 
 ### 3. Add Hyprland keybinds
 
@@ -74,7 +108,7 @@ sudo usermod -aG input "$USER"
 sudo udevadm control --reload-rules && sudo udevadm trigger /dev/uinput
 ```
 
-Log out/in once, then verify everything with:
+Log out/in once, then verify everything:
 
 ```bash
 shenava-dictate doctor
@@ -91,20 +125,21 @@ shenava-hypr/
 ├── engine/           # Rust warm ASR daemon (tinyasr + KenLM shallow fusion + Silero VAD)
 ├── config/           # Hyprland Lua/conf keybinds, systemd user unit, replacements, hotwords, snippets
 ├── sounds/           # Subtle audio chimes (start, stop, done, err)
+├── docs/assets/      # Rendered hero banner, animated pill demo, and 4 HUD state frames
 └── install.sh        # One-command build + HuggingFace model download + systemd setup
 ```
 
 ---
 
-## Customization & Preview
+## Customization & Headless Preview
 
-- **Waveform HUD**: Tweak colors/strokes in [`pill/wave.frag`](pill/wave.frag), dynamics in [`pill/audio.hpp`](pill/audio.hpp), and anchor position in [`pill/main.cpp`](pill/main.cpp). Disable HUD anytime with `SHENAVA_PILL=0`.
-- **Headless HUD render test**:
+- **Shader & motion**: Tweak colors and spline strokes in [`pill/wave.frag`](pill/wave.frag), dynamics in [`pill/audio.hpp`](pill/audio.hpp), and anchor position in [`pill/main.cpp`](pill/main.cpp). Disable HUD anytime with `SHENAVA_PILL=0`.
+- **Headless render check**:
   ```bash
   make -C pill check
-  pill/build/shenava-pill --render 480 2 < audio.s16le > preview.rgba
+  pill/build/shenava-pill --render 270 2 < audio.s16le > preview.rgba
   ```
-- **Replacements / Snippets**: Edit `~/.local/share/shenava-hypr/replacements.json` and `snippets.json` (auto-reloaded, no restart needed).
+- **Replacements & snippets**: Edit `~/.local/share/shenava-hypr/replacements.json` and `snippets.json` (auto-reloaded, no daemon restart needed).
 
 ---
 
