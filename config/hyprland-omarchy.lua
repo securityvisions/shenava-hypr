@@ -1,4 +1,4 @@
--- Shenava Rizeh v1.6 offline Persian+English dictation keybinds
+-- Shenava Rizeh v1.6 offline Persian dictation keybinds
 -- For Omarchy Hyprland Lua config (~/.config/hypr/bindings.lua)
 
 local dictate = os.getenv("HOME") .. "/.local/bin/shenava-dictate"

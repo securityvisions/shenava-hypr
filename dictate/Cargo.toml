@@ -3,7 +3,7 @@ name = "shenava-dictate"
 version = "2.0.0"
 edition = "2021"
 default-run = "shenava-dictate"
-description = "Ultra-fast offline Persian+English dictation client for Shenava Rizeh v1.6"
+description = "Ultra-fast offline Persian dictation client for Shenava Rizeh v1.6"
 
 [[bin]]
 name = "shenava-dictate"

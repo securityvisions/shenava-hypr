@@ -2,7 +2,7 @@
 
 <h1>shenava-hypr</h1>
 
-<p><strong>Ultra-fast, 100% offline Persian + English voice dictation for Hyprland &amp; Wayland.</strong></p>
+<p><strong>Ultra-fast, 100% offline Persian voice dictation for Hyprland &amp; Wayland.</strong></p>
 
 <p>
   <code>Rust</code> &middot;
@@ -16,13 +16,13 @@
 
 <br />
 
-<img src="docs/assets/hero.png" alt="shenava-hypr — Offline Persian + English Voice Dictation for Hyprland" width="100%" />
+<img src="docs/assets/hero.png" alt="shenava-hypr — Offline Persian Voice Dictation for Hyprland" width="100%" />
 
 </div>
 
 <br />
 
-Press a hotkey anywhere on Hyprland, speak in Persian (or mixed Persian + English tech terms), release, and watch polished text paste straight into your focused window — terminals, browsers, editors, Electron apps, everything.
+Press a hotkey anywhere on Hyprland, speak in Persian, release, and watch polished text paste straight into your focused window — terminals, browsers, editors, Electron apps, everything.
 
 ---
 

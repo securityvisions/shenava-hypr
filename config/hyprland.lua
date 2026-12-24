@@ -1,4 +1,4 @@
--- Shenava Rizeh v1.6 offline Persian+English dictation keybinds
+-- Shenava Rizeh v1.6 offline Persian dictation keybinds
 -- For Hyprland 0.57+ Lua config (~/.config/hypr/hyprland.lua)
 -- Assumes `mainMod` (e.g. "SUPER") and `hl = require("hypr")` are already defined.
 
