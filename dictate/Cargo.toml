@@ -1,0 +1,21 @@
+[package]
+name = "shenava-dictate"
+version = "2.0.0"
+edition = "2021"
+default-run = "shenava-dictate"
+description = "Ultra-fast offline Persian+English dictation client for Shenava Rizeh v1.6"
+
+[[bin]]
+name = "shenava-dictate"
+path = "src/main.rs"
+
+[[bin]]
+name = "shenava-api"
+path = "src/bin/shenava_api.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

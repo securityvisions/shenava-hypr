@@ -1,0 +1,231 @@
+[
+  {
+    "from": "سینگل پوینت‌ها فیدر",
+    "to": "سینگل پوینت آو فیلیر",
+    "word_boundary": true
+  },
+  {
+    "from": "سینگل پوینت ها فیدر",
+    "to": "سینگل پوینت آو فیلیر",
+    "word_boundary": true
+  },
+  {
+    "from": "سینگل پوینت آو فیدر",
+    "to": "سینگل پوینت آو فیلیر",
+    "word_boundary": true
+  },
+  {
+    "from": "خیلی‌تر تمیزتر",
+    "to": "خیلی ترتمیزتر",
+    "word_boundary": true
+  },
+  {
+    "from": "خیلی‌تر تمیز",
+    "to": "خیلی ترتمیز",
+    "word_boundary": true
+  },
+  {
+    "from": "صاحب اینجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "صاحب ایجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "صاحب انجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ساب اینجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ساب انجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ساب ایجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "سابریجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ساورجنت",
+    "to": "ساب‌ایجنت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "عمرچی",
+    "to": "اومارچی",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "دیتا ویس",
+    "to": "دیتابیس",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "دیتا بیس",
+    "to": "دیتابیس",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ناین روتر",
+    "to": "ناین‌روتر",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "سیترم",
+    "to": "سیستم",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ستاب",
+    "to": "ستاپ",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "اتوپایلیت",
+    "to": "اتوپایلوت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "این نماد",
+    "to": "ای‌نماد",
+    "word_boundary": true
+  },
+  {
+    "from": "سیلیکون ولی",
+    "to": "سیلیکون‌ولی",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "اوور فلو",
+    "to": "اوورفلو",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "بک گراند",
+    "to": "بک‌گراند",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "شورت کات",
+    "to": "شورت‌کات",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ای پی آی",
+    "to": "ای‌پی‌آی",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "آی پی",
+    "to": "آی‌پی",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "یو آی",
+    "to": "یوآی",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "گیت هاب",
+    "to": "گیت‌هاب",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "وب سایت",
+    "to": "وب‌سایت",
+    "word_boundary": true,
+    "allow_suffix": true
+  },
+  {
+    "from": "ترجیحن",
+    "to": "ترجیحاً",
+    "word_boundary": true
+  },
+  {
+    "from": "لطفن",
+    "to": "لطفاً",
+    "word_boundary": true
+  },
+  {
+    "from": "مثلن",
+    "to": "مثلاً",
+    "word_boundary": true
+  },
+  {
+    "from": "واقعن",
+    "to": "واقعاً",
+    "word_boundary": true
+  },
+  {
+    "from": "کاملن",
+    "to": "کاملاً",
+    "word_boundary": true
+  },
+  {
+    "from": "اصلن",
+    "to": "اصلاً",
+    "word_boundary": true
+  },
+  {
+    "from": "قطعن",
+    "to": "قطعاً",
+    "word_boundary": true
+  },
+  {
+    "from": "حتمن",
+    "to": "حتماً",
+    "word_boundary": true
+  },
+  {
+    "from": "معمولن",
+    "to": "معمولاً",
+    "word_boundary": true
+  },
+  {
+    "from": "احتمالن",
+    "to": "احتمالاً",
+    "word_boundary": true
+  },
+  {
+    "from": "تقریبن",
+    "to": "تقریباً",
+    "word_boundary": true
+  }
+]

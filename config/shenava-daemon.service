@@ -1,0 +1,24 @@
+[Unit]
+Description=Shenava Rizeh v1.6 warm ASR daemon (Zipformer2 + KenLM + Live Streaming + Persistent uinput)
+After=default.target
+
+[Service]
+Type=simple
+Environment=SHENAVA_QUIET=0
+MemoryLow=512M
+MemorySwapMax=0
+Nice=-10
+CPUWeight=200
+ExecStart=%h/.local/share/shenava-hypr/shenava-engine \
+  --daemon %t/shenava-dictate/engine.sock \
+  %h/.local/share/shenava-hypr/models/shenava-rizeh-v1.6.tzf \
+  %h/.local/share/shenava-hypr/models/silero_vad.onnx \
+  %h/.local/share/shenava-hypr/models/lm/shenava-fa-wiki-4gram.bin \
+  0.2 1.5 \
+  - 0 \
+  16 8 fa
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

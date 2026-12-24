@@ -1,0 +1,9 @@
+dictate/target/
+engine/target/
+engine/build/
+pill/build/
+*.o
+*.a
+*.bak
+*.orig
+.DS_Store

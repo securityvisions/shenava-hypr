@@ -1,0 +1,2 @@
+# Shenava hotwords — disabled (empty) to match the official Reza2kn/Shenava-Rizeh-v1.6 repo default (- 0).
+# Daemon is also started with `- 0` so no prefix/hotword bias affects beam search.

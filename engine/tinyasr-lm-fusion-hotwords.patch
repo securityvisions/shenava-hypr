@@ -1,0 +1,249 @@
+diff -ruN dk/src/file.rs dk_fz/src/file.rs
+--- dk/src/file.rs	2026-12-02 11:30:33.705745102 -0700
++++ dk_fz/src/file.rs	2026-12-02 17:35:03.135326597 -0700
+@@ -17,6 +17,9 @@
+ use crate::vad::{CHUNK, VadState};
+ use crate::{Models, Word, allowed};
+ 
++std::thread_local! { pub static PIECES: core::cell::RefCell<Vec<(bool, Vec<(f32, String)>, String)>> = core::cell::RefCell::new(Vec::new()); }
++pub fn pieces_take() -> Vec<(bool, Vec<(f32, String)>, String)> { PIECES.with(|c| core::mem::take(&mut *c.borrow_mut())) }
++
+ /// Frames of silence that end a sentence.
+ const LONG: usize = 75;
+ 
+@@ -151,6 +154,7 @@
+             if let Some(l) = picked {
+                 self.lang = l;
+             }
++            let nb = crate::model::nbest_take();
+             let tk: Vec<Token> = tk.iter().map(|t| Token { frame: map[(t.frame as usize).min(map.len() - 1)] as u32, ..*t }).collect();
+             // the left context's own words are dropped
+             let o0 = (self.open0 as i64 * FR) as f64 / SR as f64 - 0.02;
+@@ -158,6 +162,11 @@
+             if let (Some(t), Some(w)) = (heard, ws.last_mut()) {
+                 heard_until(w, t);
+             }
++            let nbt: Vec<(f32, String)> = nb.iter().map(|(lp, t)| {
++                let t2: Vec<Token> = t.iter().map(|x| Token { frame: map[(x.frame as usize).min(map.len() - 1)] as u32, ..*x }).collect();
++                (*lp, words(&self.m.asr.pieces, &t2, 0.0).into_iter().filter(|w| w.t >= o0).map(|w| w.w).collect::<Vec<_>>().join(" "))
++            }).collect();
++            let was_cut = full && ws.len() >= 2;
+             let (keep, next, ctx) = if !full || ws.len() < 2 {
+                 // a sentence end or the end of the audio
+                 if end {
+@@ -196,6 +205,7 @@
+                 ws[0].w = cap(&ws[0].w);
+             }
+             let out = self.out(&balance_quotes(ws));
++            PIECES.with(|c| c.borrow_mut().push((was_cut, nbt, out.iter().map(|w| w.text.clone()).collect::<Vec<_>>().join(" "))));
+             self.ended = ended;
+             return Some(out);
+         }
+diff -ruN dk/src/lib.rs dk_fz/src/lib.rs
+--- dk/src/lib.rs	2026-12-02 11:30:33.705745102 -0700
++++ dk_fz/src/lib.rs	2026-12-02 17:35:03.146131755 -0700
+@@ -54,7 +54,8 @@
+ use alloc::string::String;
+ use alloc::vec::Vec;
+ 
+-pub use file::Transcription;
++pub use file::{Transcription, pieces_take};
++pub use model::{NBEST_ON, Fusion, FUSION};
+ pub use session::Session;
+ pub use vad::{Vad, VadState};
+ 
+diff -ruN dk/src/model.rs dk_fz/src/model.rs
+--- dk/src/model.rs	2026-12-02 11:30:33.705745102 -0700
++++ dk_fz/src/model.rs	2026-12-02 17:35:03.144887958 -0700
+@@ -978,6 +978,17 @@
+ 
+ // ---------------------------------------------------------------------------------------------- model
+ 
++pub static NBEST_ON: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
++std::thread_local! { pub static NBEST_CAP: core::cell::RefCell<Vec<(f32, Vec<Token>)>> = core::cell::RefCell::new(Vec::new()); }
++fn nbest_capture(h: &[Hyp]) {
++    if NBEST_ON.load(core::sync::atomic::Ordering::Relaxed) {
++        let mut v: Vec<(f32, Vec<Token>)> = h.iter().map(|x| (x.logp, x.toks.clone())).collect();
++        v.sort_by(|a, b| b.0.total_cmp(&a.0));
++        NBEST_CAP.with(|c| *c.borrow_mut() = v);
++    }
++}
++pub fn nbest_take() -> Vec<(f32, Vec<Token>)> { NBEST_CAP.with(|c| core::mem::take(&mut *c.borrow_mut())) }
++
+ /// A recognized token: vocabulary id, output frame (40 ms) and log-probability.
+ #[derive(Clone, Copy, Debug)]
+ pub struct Token {
+@@ -1149,6 +1160,26 @@
+     logp: f32,
+     toks: Vec<Token>,
+     pending: bool, // TDT beam: the last token is not yet in `dec` (advanced only if the hypothesis survives pruning)
++    fz: f32,          // shallow fusion: weighted LM + word bonus + hotword bonus of completed words
++    pb: f32,          // hotword prefix bonus of the open word
++    part: String,     // the open word's text
++    lms: Vec<u8>,     // LM state after the completed words
++}
++
++/// External shallow fusion (LM / hotwords), set once by the host.
++pub trait Fusion: Send + Sync {
++    fn begin(&self) -> Vec<u8>;
++    /// a completed word (raw text, may carry punctuation): weighted score, next state into `out`
++    fn word(&self, st: &[u8], w: &str, out: &mut Vec<u8>) -> f32;
++    /// end of sentence: weighted score
++    fn end(&self, st: &[u8]) -> f32;
++    /// bonus for an open (partial) word
++    fn prefix(&self, part: &str) -> f32;
++}
++pub static FUSION: std::sync::OnceLock<Box<dyn Fusion>> = std::sync::OnceLock::new();
++fn fusion() -> Option<&'static dyn Fusion> { FUSION.get().map(|b| b.as_ref()) }
++impl Hyp {
++    fn total(&self) -> f32 { self.logp + self.fz + self.pb }
+ }
+ 
+ pub struct Model {
+@@ -1794,9 +1825,11 @@
+         let ep = self.joiner.enc.apply(enc, t);
+         let mut ihc = IhCache::default();
+         let (out, ids) = &self.joiner.out[lang];
++        let bf = self.bnd(ids);
+         for i in 0..t {
+             let mut cand: Vec<(f32, usize, usize, f32)> = Vec::new(); // (score, hyp, output index, token logp)
+             let nh = hyps.len();
++            let bd: Vec<f32> = hyps.iter().map(|h| self.bdelta(h)).collect();
+             let hrows = self.joint_rows(&ep, i, &hyps.iter().map(|h| &h.dec).collect::<Vec<_>>());
+             let lg = out.apply(&hrows, nh);
+             let vn = lg.len() / nh;
+@@ -1804,21 +1837,23 @@
+                 let logit = &lg[hi * vn..(hi + 1) * vn];
+                 let m = logit.iter().cloned().fold(f32::MIN, f32::max);
+                 let lse = crate::kernels::log_sum_exp(logit, m);
++                let base = hy.total();
+                 for (k, &v) in logit.iter().enumerate() {
+-                    cand.push((hy.logp + v - lse, hi, k, v - lse));
++                    cand.push((base + v - lse + if bf[k] { bd[hi] } else { 0.0 }, hi, k, v - lse));
+                 }
+             }
+             let n = beam.min(cand.len());
+             cand.select_nth_unstable_by(n - 1, |a, b| b.0.total_cmp(&a.0));
+             cand.truncate(n);
+             let mut next: Vec<Hyp> = Vec::with_capacity(n);
+-            for &(score, hi, k, lp) in &cand {
++            for &(_score, hi, k, lp) in &cand {
+                 let id = ids[k];
+                 let mut hy = hyps[hi].clone();
+-                hy.logp = score;
++                hy.logp += lp;
+                 if id != 0 {
+                     hy.toks.push(Token { id, frame: frame0 + i as u32, logp: lp });
+                     hy.pending = true;
++                    self.fz_apply(&mut hy, id);
+                 }
+                 if let Some(o) = next.iter_mut().find(|o| o.toks.len() == hy.toks.len() && o.toks.iter().zip(&hy.toks).all(|(a, b)| a.id == b.id)) {
+                     let (a, b) = (o.logp.max(hy.logp), o.logp.min(hy.logp));
+@@ -1838,6 +1873,7 @@
+         let ep = self.joiner.enc.apply(enc, t);
+         let mut ihc = IhCache::default();
+         let (out, ids) = &self.joiner.out[lang];
++        let bf = self.bnd(ids);
+         let lsm = |v: &[f32]| {
+             let m = v.iter().cloned().fold(f32::MIN, f32::max);
+             let lse = crate::kernels::log_sum_exp(v, m);
+@@ -1865,7 +1901,7 @@
+                 if cur.is_empty() {
+                     break;
+                 }
+-                cur.sort_by(|a, b| b.logp.total_cmp(&a.logp));
++                cur.sort_by(|a, b| b.total().total_cmp(&a.total()));
+                 cur.truncate(beam);
+                 {  // decoder step for the survivors only, as one batch
+                     let pend: Vec<u32> = cur.iter().filter(|h| h.pending).map(|h| h.toks.last().unwrap().id).collect();
+@@ -1879,6 +1915,7 @@
+                 let ldall = dur.apply(&hrows, nh);
+                 let (vn, dn) = (lgall.len() / nh, ldall.len() / nh);
+                 for (hi, hy) in cur.iter().enumerate() {
++                    let bdh = self.bdelta(hy);
+                     let lt = lsm(&lgall[hi * vn..(hi + 1) * vn]);
+                     let ld = lsm(&ldall[hi * dn..(hi + 1) * dn]);
+                     // this hypothesis' best `beam` (token, duration) pairs
+@@ -1891,18 +1928,19 @@
+                             if ids[k] == 0 && d == 0 {
+                                 continue;
+                             }
+-                            cand.push((hy.logp + lt[k] + l, k, d));
++                            cand.push((hy.total() + lt[k] + l + if bf[k] { bdh } else { 0.0 }, k, d));
+                         }
+                     }
+                     let n = beam.min(cand.len());
+                     cand.select_nth_unstable_by(n - 1, |a, b| b.0.total_cmp(&a.0));
+-                    for &(score, k, d) in &cand[..n] {
++                    for &(_score, k, d) in &cand[..n] {
+                         let id = ids[k];
+                         let mut nh = hy.clone();
+-                        nh.logp = score;
++                        nh.logp = hy.logp + lt[k] + ld[d];
+                         if id != 0 {
+                             nh.toks.push(Token { id, frame: i as u32, logp: lt[k] });
+                             nh.pending = true;
++                            self.fz_apply(&mut nh, id);
+                         }
+                         if d == 0 {
+                             push(&mut stay, nh);
+@@ -1924,15 +1962,49 @@
+                 if i + 1 >= t { push(&mut done, hy) } else { push(&mut buckets[i + 1], hy) }
+             }
+         }
++        nbest_capture(&done);
+         Model::best(&done)
+     }
+ 
+     fn start_beam(&self, lang: usize) -> Vec<Hyp> {
+-        vec![Hyp { dec: Decoding::new(self, lang), logp: 0.0, toks: Vec::new(), pending: false }]
++        vec![Hyp { dec: Decoding::new(self, lang), logp: 0.0, toks: Vec::new(), pending: false, fz: 0.0, pb: 0.0, part: String::new(), lms: fusion().map(|f| f.begin()).unwrap_or_default() }]
+     }
+ 
+     fn best(hyps: &[Hyp]) -> Vec<Token> {
+-        hyps.iter().max_by(|a, b| a.logp.total_cmp(&b.logp)).map(|h| h.toks.clone()).unwrap_or_default()
++        let fin = |h: &Hyp| -> f32 {
++            match fusion() {
++                None => h.logp,
++                Some(f) => {
++                    let mut st = h.lms.clone();
++                    let mut s = h.logp + h.fz;
++                    if !h.part.is_empty() { let mut o = Vec::new(); s += f.word(&st, &h.part, &mut o); st = o; }
++                    s + f.end(&st)
++                }
++            }
++        };
++        hyps.iter().max_by(|a, b| fin(a).total_cmp(&fin(b))).map(|h| h.toks.clone()).unwrap_or_default()
++    }
++
++    /// boundary flags of the output ids (a piece starting a new word)
++    fn bnd(&self, ids: &[u32]) -> Vec<bool> {
++        ids.iter().map(|&i| i != 0 && i != 12 && self.pieces.get(i as usize).is_some_and(|p| p.starts_with('\u{2581}'))).collect()
++    }
++    /// fusion score of completing a hypothesis' open word (0 if no fusion or no open word)
++    fn bdelta(&self, h: &Hyp) -> f32 {
++        match fusion() { Some(f) if !h.part.is_empty() => { let mut o = Vec::new(); f.word(&h.lms, &h.part, &mut o) } _ => 0.0 }
++    }
++    /// update the fusion fields after token `id` was appended
++    fn fz_apply(&self, h: &mut Hyp, id: u32) {
++        let Some(f) = fusion() else { return };
++        if id == 0 || id == 12 { return }
++        let p = self.pieces.get(id as usize).map_or("", |s| s.as_str());
++        if let Some(rest) = p.strip_prefix('\u{2581}') {
++            if !h.part.is_empty() { let mut o = Vec::new(); h.fz += f.word(&h.lms, &h.part, &mut o); h.lms = o; }
++            h.part = rest.to_string();
++        } else {
++            h.part.push_str(p);
++        }
++        h.pb = f.prefix(&h.part);
+     }
+ 
+     /// TDT greedy (tdt_decode.py): after a token or blank the frame pointer moves on by the predicted duration (a blank
+@@ -2007,6 +2079,7 @@
+                 }
+                 let mut hyps = self.start_beam(lang);
+                 self.beam_rnnt(enc, te, lang, &mut hyps, 0, beam);
++                nbest_capture(&hyps);
+                 return Model::best(&hyps);
+             }
+             let mut dec = Decoding::new(self, lang);
